@@ -5,7 +5,7 @@ from game import Game
 
 def main():
     pygame.init()
-    pygame.mixer.init() # для звуков
+    pygame.mixer.init() #для звуков
     
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     pygame.display.set_caption(TITLE)
