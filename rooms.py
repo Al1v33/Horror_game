@@ -1,15 +1,14 @@
 # rooms.py
 
 ROOMS = {
-    "bedroom":  {"name": "Спальня",  "neighbors": ["hallway"]},
-    "hallway":  {"name": "Коридор",  "neighbors": ["bedroom", "kitchen", "entrance", "living"]},
-    "kitchen":  {"name": "Кухня",    "neighbors": ["hallway"]},
-    "entrance": {"name": "Прихожая", "neighbors": ["hallway", "bathroom"]},
-    "living":   {"name": "Гостиная", "neighbors": ["hallway"]},
+    "bedroom":  {"name": "Спальня",  "neighbors": ["living"]},
+    "kitchen":  {"name": "Кухня",    "neighbors": ["living"]},
+    "entrance": {"name": "Прихожая", "neighbors": ["bathroom", "living"]},
+    "living":   {"name": "Гостиная", "neighbors": ["kitchen", "entrance", "bedroom"]},
     "bathroom": {"name": "Ванная",   "neighbors": ["entrance"]},
 }
 
-START_ROOM = "hallway"
+START_ROOM = "bedroom"
 
 # (hotspot_id, rel_rect (x,y,w,h в 0..1), action_type)
 HOTSPOTS = {
@@ -17,10 +16,6 @@ HOTSPOTS = {
         ("wardrobe", (0.60, 0.30, 0.20, 0.45), "wardrobe"),
         ("window",   (0.10, 0.25, 0.18, 0.25), "window"),
         ("lamp",     (0.80, 0.18, 0.10, 0.12), "lamp"),
-    ],
-    "hallway": [
-        ("lamp",     (0.45, 0.12, 0.10, 0.12), "lamp"),
-        ("clock",    (0.72, 0.15, 0.10, 0.10), "clock"),
     ],
     "kitchen": [
         ("sink",     (0.20, 0.55, 0.20, 0.20), "sink"),
@@ -50,7 +45,6 @@ ROUTINE_INFO = {
     "window":   ("Сквозняк из окна",   "Закрыть окно",            "окно закрыто"),
     "lamp":     ("Мигает лампа",       "Щёлкнуть выключателем",   "свет ровный"),
     "phone":    ("Звонит телефон",     "Снять трубку",            "тишина в трубке"),
-    "clock":    ("Часы сбились",       "Поправить часы",          "часы идут"),
     "wardrobe": ("Шкаф приоткрыт",     "Закрыть шкаф",            "шкаф закрыт"),
     "mirror":   ("Отражение не то",    "Протереть зеркало",       "теперь как обычно"),
     "tv":       ("Телевизор сам включился", "Выключить телевизор", "экран погас"),
@@ -64,7 +58,6 @@ ANOMALY_INFO = {
     "window":   ("Отпечаток ладони",   "Стереть отпечаток",       "стекло чистое"),
     "lamp":     ("Свет стал багровым", "Щёлкнуть выключателем",   "свет нормальный"),
     "phone":    ("Шёпот в трубке",     "Положить трубку",         "тишина"),
-    "clock":    ("Стрелки идут назад", "Остановить часы",         "часы стоят"),
     "wardrobe": ("Дыхание из шкафа",   "Закрыть шкаф на ключ",    "тихо"),
     "mirror":   ("Силуэт за спиной",   "Отойти от зеркала",       "пусто"),
     "tv":       ("Помехи со словами",  "Выключить телевизор",     "экран погас"),

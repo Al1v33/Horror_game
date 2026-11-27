@@ -53,12 +53,11 @@ class Game:
         self._rebuild_transition_buttons()
 
         self.minimap_layout = {
-            "bedroom":  (0, 0),
-            "hallway":  (1, 0),
-            "kitchen":  (2, 0),
-            "entrance": (1, 1),
-            "bathroom": (1, 2),
-            "living":   (2, 1),
+            "bedroom":  (2, 2),
+            "kitchen":  (0, 0),
+            "entrance": (1, 2),
+            "bathroom": (0, 2),
+            "living":   (1, 0),
         }
 
         self.snd_hover = load_sound("hover.ogg")
@@ -177,7 +176,8 @@ class Game:
             return
 
         self.tension = max(0.0, self.tension - TENSION_DECAY * dt)
-        if self.tension >= TENSION_FAIL:
+        infected = sum(1 for r in self.rooms.values() if r["infected"])
+        if self.tension >= TENSION_FAIL or infected > 4:
             self.end_game("consumed")
             return
 
@@ -210,7 +210,7 @@ class Game:
                 self.ignored_anomalies += 1
                 if random.random() < ANOMALY_INFECT_CHANCE:
                     self.rooms[a.room_id]["infected"] = True
-                self.say(f"Аномалия созрела: {self.rooms[a.room_id]['name']}", 2.5, COL_WARN)
+                self.say(f"Галлюцинация не проверена: {self.rooms[a.room_id]['name']}", 2.5, COL_WARN)
                 self.play(self.snd_growl)
                 self.anomalies.remove(a)
             elif a.resolved:
@@ -228,6 +228,7 @@ class Game:
                     self.play(self.snd_mold)
             if m.dead:
                 self.molds.remove(m)
+
 
         for room in self.rooms.values():
             if room["spray_cooldown"] > 0:
@@ -274,14 +275,16 @@ class Game:
             room["spray_cooldown"] = MOLD_SPRAY_COOLDOWN
             self.molds_sprayed += 1
             self.play(self.snd_spray)
-            self.say("Спрей: убрано (запах приманивает новые)", 1.8)
+            self.say("Спрей: неокрепшая часть отмерла, на восстановление уйдёт некоторое время", 1.8)
         elif tool == "fire":
+            if self.tension > 3*TENSION_FAIL/4:
+                self.end_game("burned")
             mold.treat("fire")
             room["fire_mark"] = True
             self.add_tension(MOLD_FIRE_TENSION)
             self.molds_burned += 1
             self.play(self.snd_fire)
-            self.say("Зажигалка: выжжено навсегда (шумно!)", 1.8, COL_WARN)
+            self.say("Зажигалка: выжжено полностью, но с огнём надо быть осторожным", 1.8, COL_WARN)
         self.selected_mold = None
 
     def handle_event(self, event):
@@ -340,22 +343,28 @@ class Game:
     def end_game(self, reason):
         self.state = "end"
         if reason == "consumed":
-            self.end_text = "ОНО ВОШЛО"
-            self.end_sub = "Слишком много внимания. Квартира запомнила тебя."
+            self.end_text = "ОНО ПОВСЮДУ"
+            self.end_sub = "Ты больше не в состоянии справиться с этим. Просто сдайся. Концовка 1/6"
+        elif reason == "burned":
+            self.end_text = "ГОРИ ГОРИ ЯСНО"
+            self.end_sub = (f"Из-за твоей неосторожности начался пожар. "
+                            f"Не используй зажигалку когда руки трясутся. Концовка 2/6")
         elif reason == "shift":
             infected = sum(1 for r in self.rooms.values() if r["infected"])
             if self.tension < 35 and self.fixed_anomalies == 0 and self.molds_burned == 0:
                 self.end_text = "ТИХАЯ СМЕНА"
-                self.end_sub = "Ты ничего не трогал. Оно тебя не заметило."
+                self.end_sub = "Ничего не произошло. Думаешь игнорировать это было хорошей идеей? Концовка 3/6"
             elif self.tension < 70 and infected == 0:
                 self.end_text = "УТРО"
-                self.end_sub = (f"Ты дожил. Исправлено: {self.fixed_anomalies}, пропущено: {self.ignored_anomalies}.")
+                self.end_sub = (f"Ты дожил. Проверено: {self.fixed_anomalies}, "
+                                f"пропущено: {self.ignored_anomalies}. Концовка 6/6")
             elif self.molds_burned >= 2:
                 self.end_text = "ПОЖАРНИК"
-                self.end_sub = ("Ты выжег слишком много. Квартира запомнила огонь.")
+                self.end_sub = ("Ты выжег слишком много. Квартире понадобится ремонт. Концовка 5/6")
             else:
                 self.end_text = "ПОЧТИ"
-                self.end_sub = (f"Ты вышел, но оно ещё смотрит вслед. Заражено комнат: {infected}.")
+                self.end_sub = (f"Ты не пострадал, но жить здесь больше нельзя."
+                                f"Заражено комнат: {infected}. Концовка 4/6")
 
     def draw(self):
         if self.state == "end":
@@ -468,7 +477,7 @@ class Game:
     def draw_minimap(self):
         if not hasattr(self, "minimap_layout"):
             return
-        box_w, box_h = 160, 140
+        box_w, box_h = 160, 160
         x0 = WIDTH - box_w - 30
         y0 = 70
         bg = pygame.Rect(x0, y0, box_w, box_h)
@@ -479,6 +488,8 @@ class Game:
         for rid, (cx, cy) in self.minimap_layout.items():
             rx = x0 + 20 + cx * (cell + 8)
             ry = y0 + 20 + cy * (cell + 8)
+            if rid == 'living':
+                cell = cell * 2 + 10
             r = pygame.Rect(rx, ry, cell, cell)
             room = self.rooms[rid]
             color = COL_ROOM_INFECTED if room["infected"] else COL_BTN
