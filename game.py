@@ -60,12 +60,22 @@ class Game:
             "living":   (1, 0),
         }
 
-        self.snd_hover = load_sound("hover.ogg")
-        self.snd_click = load_sound("click.ogg")
-        self.snd_mold = load_sound("mold.ogg")
-        self.snd_fire = load_sound("fire.ogg")
-        self.snd_spray = load_sound("spray.ogg")
-        self.snd_growl = load_sound("growl.ogg")
+        self.snd_hover = load_sound("hover.wav")
+        self.snd_click = load_sound("click.wav")
+        self.snd_mold = load_sound("mold.wav")
+        self.snd_fire = load_sound("fire.wav")
+        self.snd_spray = load_sound("spray.wav")
+        self.snd_growl = load_sound("growl.wav")
+                # звуки для событий
+        self.snd_door = load_sound("door.wav")
+        self.snd_phone = load_sound("phone.wav")
+        self.snd_sink = load_sound("sink.wav")
+        self.snd_kettle = load_sound("kettle.wav")
+        self.snd_window = load_sound("window.wav")
+        self.snd_lamp = load_sound("lamp.wav")
+        self.snd_wardrobe = load_sound("wardrobe.wav")
+        self.snd_mirror = load_sound("mirror.wav")
+        self.snd_tv = load_sound("tv.wav")
 
         self.bg_cache = {}
         for rid in ROOMS:
@@ -141,6 +151,9 @@ class Game:
             if free:
                 spot = random.choice(free)
                 self.routines.append(Routine(rid, spot.id, spot.action_type))
+                
+                snd = getattr(self, f"snd_{spot.action_type}", None)
+                self.play(snd)
                 return
 
     def spawn_anomaly(self):
@@ -151,8 +164,10 @@ class Game:
             if free:
                 spot = random.choice(free)
                 self.anomalies.append(Anomaly(rid, spot.id, spot.action_type))
+                
+                snd = getattr(self, f"snd_{spot.action_type}", None)
+                self.play(snd)
                 return
-
     def spawn_mold(self):
         active = [m for m in self.molds if not m.dead and m.stage < MOLD_STAGES]
         if len(active) >= MOLD_MAX_ACTIVE:
@@ -243,19 +258,20 @@ class Game:
         for r in self.routines:
             if r.room_id == rid and r.hotspot_id == spot.id and not r.resolved:
                 r.resolve()
-                self.play(self.snd_click)
+                self.play(self.snd_click)  # <--- Только клик!
                 self.say(f"Сделано: {r.title} — {r.done}", 1.5, COL_GOOD)
                 return
-
+            
         for a in self.anomalies:
             if a.room_id == rid and a.hotspot_id == spot.id and not a.resolved:
                 a.resolve()
                 self.fixed_anomalies += 1
                 self.add_tension(3)
-                self.play(self.snd_click)
+                self.play(self.snd_click)  # <--- Только клик!
                 self.say(f"Замечено: {a.title} — {a.done}", 1.5, COL_GOOD)
                 return
-
+            
+            
         for m in self.molds:
             if m.room_id == rid and m.hotspot_id == spot.id and not m.dead:
                 self.selected_mold = (spot, m)
