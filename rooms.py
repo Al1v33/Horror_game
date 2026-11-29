@@ -1,5 +1,3 @@
-# rooms.py
-
 ROOMS = {
     "bedroom":  {"name": "Спальня",  "neighbors": ["living"]},
     "kitchen":  {"name": "Кухня",    "neighbors": ["living"]},
@@ -10,7 +8,6 @@ ROOMS = {
 
 START_ROOM = "bedroom"
 
-# (hotspot_id, rel_rect (x,y,w,h в 0..1), action_type)
 HOTSPOTS = {
     "bedroom": [
         ("wardrobe", (0.50, 0.11, 0.26, 0.70), "wardrobe"),
@@ -37,7 +34,6 @@ HOTSPOTS = {
     ],
 }
 
-# Расшифровка рутины по action_type
 ROUTINE_INFO = {
     "door":     ("Стук в дверь",       "Посмотреть в глазок",    "тишина..."),
     "sink":     ("Капает кран",        "Закрыть кран",            "кран закрыт"),
@@ -53,7 +49,6 @@ ROUTINE_INFO = {
     "tv":       ("Телевизор сам включился", "Выключить телевизор", "экран погас"),
 }
 
-# Расшифровка аномалии по action_type
 ANOMALY_INFO = {
     "door":     ("Под дверью тень",    "Отойти от двери",         "тень исчезла"),
     "sink":     ("Вода с чем-то тёмным", "Слить воду",            "вода чистая"),
