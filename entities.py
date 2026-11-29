@@ -6,10 +6,11 @@ from rooms import ROUTINE_INFO, ANOMALY_INFO
 
 
 class Hotspot:
-    def __init__(self, hid, rel_rect, action_type):
+    def __init__(self, hid, rel_rect, action_type, sprites=None):
         self.id = hid
         self.rel_rect = rel_rect
         self.action_type = action_type
+        self.sprites = sprites
         self.state = "normal"
 
     def rect(self):
@@ -17,21 +18,26 @@ class Hotspot:
         return pygame.Rect(int(x * WIDTH), int(y * HEIGHT),
                            int(w * WIDTH), int(h * HEIGHT))
 
-    def draw(self, surf, hovered, active=False):
+    def draw(self, surf, hovered, active=False, has_anomaly=False, has_routine=False):
         r = self.rect()
-        if active:
-            color = COL_HOTSPOT_ACTIVE
-            width = 3
-        elif hovered:
-            color = COL_HOTSPOT_HOVER
-            width = 2
-        else:
-            color = COL_HOTSPOT
-            width = 1
-        pygame.draw.rect(surf, color, r, width)
-        label = FONT_TINY.render(self.action_type, True, COL_TEXT)
-        surf.blit(label, (r.x + 4, r.y + 4))
-
+        
+        # Отрисовка спрайта при странностях
+        if self.sprites:
+            img_key = None
+            if has_anomaly and self.sprites.get("anomaly"):
+                img_key = "anomaly"
+            elif has_routine and self.sprites.get("routine"):
+                img_key = "routine"
+            
+            if img_key:
+                img = self.sprites.get(img_key)
+                if isinstance(img, list):
+                    img = img[0] if img else None
+                    
+                if img:
+                    scaled_img = pygame.transform.scale(img, (r.width, r.height))
+                    surf.blit(scaled_img, (r.x, r.y))
+        
     def contains(self, pos):
         return self.rect().collidepoint(pos)
 
