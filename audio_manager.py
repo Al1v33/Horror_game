@@ -8,7 +8,7 @@ class AudioManager:
         self.sfx_volume = self._clamp(sfx_volume)
         self.music_enabled = bool(music_enabled)
         self.music_loaded = False
-        self.music_filename = "background.wav"
+        self.music_filename = "background.mp3"
         self._music_error_shown = False
         self._apply_music_volume()
 
@@ -23,7 +23,7 @@ class AudioManager:
         if pygame.mixer.get_init():
             pygame.mixer.music.set_volume(self.music_volume)
 
-    def play_music(self, filename="background.wav"):
+    def play_music(self, filename="background.mp3"):
         if not self.music_enabled or not pygame.mixer.get_init():
             return
         if pygame.mixer.music.get_busy() and self.music_loaded:
