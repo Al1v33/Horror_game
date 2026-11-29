@@ -12,7 +12,7 @@ SOUNDS_DIR = os.path.join(ASSETS_DIR, "sounds")
 MUSIC_DIR = os.path.join(SOUNDS_DIR, "music")
 SFX_DIR = os.path.join(SOUNDS_DIR, "sfx")
 
-MUSIC_FILENAME = "background.wav"
+MUSIC_FILENAME = "background.mp3"
 
 
 def load_image(name):
