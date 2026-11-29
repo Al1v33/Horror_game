@@ -22,9 +22,27 @@ class Game:
         self.molds_sprayed = 0
         self.molds_burned = 0
 
+        from assets_loader import load_all_assets
+        self.assets = load_all_assets()
+        self.spot_sprites = self.assets["spots"]
+        self.mold_sprites = self.assets["molds"]
+        self.mold_mapping = self.assets.get("mold_mapping", {})
+        self.lamp_overlay_red = self.assets["overlays"].get("lamp_red")
+        self.lamp_overlay_yellow = self.assets["overlays"].get("lamp_yellow")
+        if self.lamp_overlay_red:
+            self.lamp_overlay_red.set_alpha(70)
+        if self.lamp_overlay_yellow:
+            self.lamp_overlay_yellow.set_alpha(70)
+        self.frame = self.assets["overlays"].get("frame")
+        
+
         self.rooms = {}
         for rid, data in ROOMS.items():
-            spots = [Hotspot(hid, rect, act) for hid, rect, act in HOTSPOTS.get(rid, [])]
+            spots = []
+            for hid, rect, act in HOTSPOTS.get(rid, []):
+                sprite_data = self.spot_sprites.get(act) 
+                spots.append(Hotspot(hid, rect, act, sprite_data))
+                
             self.rooms[rid] = {
                 "name": data["name"],
                 "neighbors": data["neighbors"],
@@ -412,13 +430,19 @@ class Game:
 
         for s in room["spots"]:
             is_active = False
+            has_anomaly = False
+            has_routine = False
+
             for r in self.routines:
                 if r.room_id == self.room_id and r.hotspot_id == s.id:
                     is_active = True
+                    has_routine = True
             for a in self.anomalies:
                 if a.room_id == self.room_id and a.hotspot_id == s.id:
                     is_active = True
-            s.draw(self.screen, s is self.hovered_spot, is_active)
+                    has_anomaly = True
+                    
+            s.draw(self.screen, s is self.hovered_spot, is_active, has_anomaly, has_routine)
 
             for r in self.routines:
                 if r.room_id == self.room_id and r.hotspot_id == s.id:
@@ -441,15 +465,37 @@ class Game:
                 spot = self.find_hotspot(m.hotspot_id)
                 if spot:
                     r = spot.rect()
-                    cx, cy = r.centerx, r.centery
-                    for i in range(m.stage + 1):
-                        size = 12 + i * 16
-                        alpha = 140 - i * 30
-                        s = pygame.Surface((size * 2, size * 2), pygame.SRCALPHA)
-                        pygame.draw.circle(s, (*COL_MOLD, alpha), (size, size), size)
-                        self.screen.blit(s, (cx - size, cy - size))
+                    mold_name = self.mold_mapping.get(spot.action_type, spot.action_type)
+                    mold_set = self.mold_sprites.get(mold_name, self.mold_sprites.get("default"))
+                    img = mold_set[min(m.stage, 2)]
+                    
+                    if img:
+                        scaled_mold = pygame.transform.scale(img, (r.width, r.height))
+                        mold_rect = scaled_mold.get_rect(center=(r.centerx, r.centery))
+                        self.screen.blit(scaled_mold, mold_rect)
+                    
                     t = FONT_TINY.render(f"плесень {m.stage}/{MOLD_STAGES}", True, COL_TEXT)
                     self.screen.blit(t, (r.x, r.bottom + 2))
+                    
+        has_lamp_routine = False
+        has_lamp_anomaly = False
+
+        for r in self.routines:
+            if r.room_id == self.room_id and r.kind == "lamp":
+                has_lamp_routine = True
+        for a in self.anomalies:
+            if a.room_id == self.room_id and a.kind == "lamp":
+                has_lamp_anomaly = True
+
+        if has_lamp_anomaly and self.lamp_overlay_red:
+            self.screen.blit(self.lamp_overlay_red, (0,0), special_flags=pygame.BLEND_RGB_ADD)
+        elif has_lamp_routine and self.lamp_overlay_yellow:
+            current_time = pygame.time.get_ticks()
+            if (current_time // 250)%2 == 0:
+                self.screen.blit(self.lamp_overlay_yellow, (0,0))
+
+        if self.frame:
+            self.screen.blit(self.frame,(0,0))
 
         for rect, rid in self.transition_buttons:
             hovered = self.hovered_btn and self.hovered_btn[0] == rect
