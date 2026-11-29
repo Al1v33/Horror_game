@@ -78,13 +78,11 @@ class Game:
             "living":   (1, 0),
         }
 
-        self.snd_hover = load_sound("hover.wav")
         self.snd_click = load_sound("click.wav")
         self.snd_mold = load_sound("mold.wav")
         self.snd_fire = load_sound("fire.wav")
         self.snd_spray = load_sound("spray.wav")
         self.snd_growl = load_sound("growl.wav")
-                # звуки для событий
         self.snd_door = load_sound("door.wav")
         self.snd_phone = load_sound("phone.wav")
         self.snd_sink = load_sound("sink.wav")
