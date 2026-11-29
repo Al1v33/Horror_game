@@ -1,15 +1,15 @@
-# game.py
-import math
 import random
-import pygame
 from config import *
 from rooms import ROOMS, HOTSPOTS, START_ROOM
 from entities import Hotspot, Anomaly, Mold, Routine
 
 
 class Game:
-    def __init__(self, screen):
+    def __init__(self, screen, settings=None, audio_manager=None):
         self.screen = screen
+        self.settings = settings or {"difficulty": "normal"}
+        self.audio_manager = audio_manager
+        self.difficulty = DIFFICULTIES.get(self.settings.get("difficulty", "normal"), DIFFICULTIES["normal"])
         self.running = True
         self.paused = False
         self.state = "play"
@@ -56,9 +56,9 @@ class Game:
         self.molds = []
         self.routines = []
 
-        self.routine_timer = random.uniform(*ROUTINE_INTERVAL)
-        self.anomaly_timer = random.uniform(*ANOMALY_INTERVAL)
-        self.mold_timer = random.uniform(10.0, 18.0)
+        self.routine_timer = random.uniform(*self.difficulty["routine_interval"])
+        self.anomaly_timer = random.uniform(*self.difficulty["anomaly_interval"])
+        self.mold_timer = random.uniform(*self.difficulty["mold_spawn_interval"])
 
         self.selected_mold = None
         self.hovered_spot = None
@@ -78,13 +78,11 @@ class Game:
             "living":   (1, 0),
         }
 
-        self.snd_hover = load_sound("hover.wav")
         self.snd_click = load_sound("click.wav")
         self.snd_mold = load_sound("mold.wav")
         self.snd_fire = load_sound("fire.wav")
         self.snd_spray = load_sound("spray.wav")
         self.snd_growl = load_sound("growl.wav")
-                # звуки для событий
         self.snd_door = load_sound("door.wav")
         self.snd_phone = load_sound("phone.wav")
         self.snd_sink = load_sound("sink.wav")
@@ -97,7 +95,7 @@ class Game:
 
         self.bg_cache = {}
         for rid in ROOMS:
-            img = load_image(f"bg_{rid}.png")
+            img = load_image(f"rooms/bg_{rid}.png")
             if img:
                 self.bg_cache[rid] = pygame.transform.scale(img, (WIDTH, HEIGHT))
 
@@ -110,7 +108,9 @@ class Game:
         self.message_color = color
 
     def play(self, snd):
-        if snd:
+        if self.audio_manager:
+            self.audio_manager.play_sfx(snd)
+        elif snd:
             snd.play()
 
     def current_room(self):
@@ -168,7 +168,7 @@ class Game:
             free = self._free_hotspots_in(rid)
             if free:
                 spot = random.choice(free)
-                self.routines.append(Routine(rid, spot.id, spot.action_type))
+                self.routines.append(Routine(rid, spot.id, spot.action_type, reaction=self.difficulty["routine_reaction"]))
                 
                 snd = getattr(self, f"snd_{spot.action_type}", None)
                 self.play(snd)
@@ -181,7 +181,7 @@ class Game:
             free = self._free_hotspots_in(rid)
             if free:
                 spot = random.choice(free)
-                self.anomalies.append(Anomaly(rid, spot.id, spot.action_type))
+                self.anomalies.append(Anomaly(rid, spot.id, spot.action_type, lifetime=self.difficulty["anomaly_lifetime"]))
                 
                 snd = getattr(self, f"snd_{spot.action_type}", None)
                 self.play(snd)
@@ -196,7 +196,7 @@ class Game:
             free = self._free_hotspots_in(rid)
             if free:
                 spot = random.choice(free)
-                self.molds.append(Mold(rid, spot.id))
+                self.molds.append(Mold(rid, spot.id, grow_time=self.difficulty["mold_grow_time"]))
                 return
 
     def update(self, dt):
@@ -208,7 +208,7 @@ class Game:
             self.end_game("shift")
             return
 
-        self.tension = max(0.0, self.tension - TENSION_DECAY * dt)
+        self.tension = max(0.0, self.tension - self.difficulty["tension_decay"] * dt)
         infected = sum(1 for r in self.rooms.values() if r["infected"])
         if self.tension >= TENSION_FAIL or infected > 4:
             self.end_game("consumed")
@@ -217,17 +217,17 @@ class Game:
         self.routine_timer -= dt
         if self.routine_timer <= 0:
             self.spawn_routine()
-            self.routine_timer = random.uniform(*ROUTINE_INTERVAL)
+            self.routine_timer = random.uniform(*self.difficulty["routine_interval"])
 
         self.anomaly_timer -= dt
         if self.anomaly_timer <= 0:
             self.spawn_anomaly()
-            self.anomaly_timer = random.uniform(*ANOMALY_INTERVAL)
+            self.anomaly_timer = random.uniform(*self.difficulty["anomaly_interval"])
 
         self.mold_timer -= dt
         if self.mold_timer <= 0:
             self.spawn_mold()
-            self.mold_timer = random.uniform(10.0, 18.0)
+            self.mold_timer = random.uniform(*self.difficulty["mold_spawn_interval"])
 
         for r in list(self.routines):
             if r.update(dt):
@@ -241,7 +241,7 @@ class Game:
             if a.update(dt):
                 self.add_tension(a.penalty)
                 self.ignored_anomalies += 1
-                if random.random() < ANOMALY_INFECT_CHANCE:
+                if random.random() < self.difficulty["anomaly_infect_chance"]:
                     self.rooms[a.room_id]["infected"] = True
                 self.say(f"Галлюцинация не проверена: {self.rooms[a.room_id]['name']}", 2.5, COL_WARN)
                 self.play(self.snd_growl)
@@ -329,7 +329,7 @@ class Game:
         if event.type == pygame.KEYDOWN:
             if self.state == "end":
                 if event.key == pygame.K_r:
-                    self.__init__(self.screen)
+                    self.__init__(self.screen, self.settings, self.audio_manager)
                 elif event.key == pygame.K_ESCAPE:
                     self.running = False
                 return
