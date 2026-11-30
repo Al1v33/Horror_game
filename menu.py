@@ -160,7 +160,7 @@ class Menu:
         self.screen.fill(COL_BG)
         mouse = pygame.mouse.get_pos()
         if self.page == "main":
-            self._text("КВАРТИРА", 190, FONT_BIG)
+            self._text("The mold", 190, FONT_BIG)
             self._text("Ночная смена", 240, FONT_SMALL, COL_TEXT_DIM)
             self._button(pygame.Rect(WIDTH // 2 - 150, 330, 300, 58), "Новая игра", mouse)
             self._button(pygame.Rect(WIDTH // 2 - 150, 410, 300, 58), "Настройки", mouse)
